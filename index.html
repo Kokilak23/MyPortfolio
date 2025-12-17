@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kokila K | 3D Portfolio</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: 'Segoe UI', sans-serif;
+      background: #020617;
+      color: #e5e7eb;
+    }
+
+    .ui {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      z-index: 10;
+    }
+
+    .ui h1 {
+      font-size: 1.5rem;
+      margin: 0;
+    }
+
+    .ui a {
+      color: #38bdf8;
+      text-decoration: none;
+      margin-left: 15px;
+      font-size: 0.95rem;
+    }
+
+    .panel {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.85);
+      padding: 20px 30px;
+      border-radius: 12px;
+      max-width: 800px;
+      text-align: center;
+      backdrop-filter: blur(8px);
+    }
+
+    .panel h2 {
+      margin-top: 0;
+      color: #38bdf8;
+    }
+
+    .panel p {
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <!-- Top UI -->
+  <div class="ui">
+    <h1>Kokila K</h1>
+    <div>
+      <a href="https://github.com/Kokilak23" target="_blank">GitHub</a>
+      <a href="https://www.linkedin.com/in/kokila-k-/" target="_blank">LinkedIn</a>
+      <a href="mailto:kokilakokila527@gmail.com">Email</a>
+    </div>
+  </div>
+
+  <!-- Info Panel -->
+  <div class="panel" id="infoPanel">
+    <h2>Python Full Stack Developer</h2>
+    <p>
+      Computer Science Engineering graduate with strong experience in Python development,
+      cloud technologies, and full-stack web applications. Skilled in Django, AWS, data
+      analysis, and problem-solving.
+    </p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script>
+    // Scene & Camera
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(0x020617, 8, 30);
+
+    const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.z = 10;
+
+    // Renderer
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    document.body.appendChild(renderer.domElement);
+
+    // Lights
+    scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+    const pointLight = new THREE.PointLight(0x38bdf8, 1.2);
+    pointLight.position.set(5, 5, 5);
+    scene.add(pointLight);
+
+    // === PARTICLES + CONSTELLATION LINES ===
+    const PARTICLE_COUNT = 180;
+    const MAX_DISTANCE = 2.5;
+
+    const particlePositions = new Float32Array(PARTICLE_COUNT * 3);
+    const particleVelocities = [];
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const i3 = i * 3;
+      particlePositions[i3] = (Math.random() - 0.5) * 20;
+      particlePositions[i3 + 1] = (Math.random() - 0.5) * 20;
+      particlePositions[i3 + 2] = (Math.random() - 0.5) * 20;
+
+      particleVelocities.push({
+        x: (Math.random() - 0.5) * 0.01,
+        y: (Math.random() - 0.5) * 0.01,
+        z: (Math.random() - 0.5) * 0.01,
+      });
+    }
+
+    const particleGeometry = new THREE.BufferGeometry();
+    particleGeometry.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+
+    const particleMaterial = new THREE.PointsMaterial({
+      color: 0x38bdf8,
+      size: 0.06,
+      transparent: true,
+      opacity: 0.8,
+    });
+
+    const particles = new THREE.Points(particleGeometry, particleMaterial);
+    scene.add(particles);
+
+    const lineGeometry = new THREE.BufferGeometry();
+    const lineMaterial = new THREE.LineBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.15,
+    });
+
+    const lines = new THREE.LineSegments(lineGeometry, lineMaterial);
+    scene.add(lines);
+
+    // Skill Spheres
+    const skills = [
+      { name: 'Python', color: 0x38bdf8, x: -3 },
+      { name: 'Django', color: 0x22c55e, x: -1 },
+      { name: 'AWS', color: 0xfacc15, x: 1 },
+      { name: 'SQL', color: 0xf97316, x: 3 },
+    ];
+
+    const spheres = [];
+
+    skills.forEach(skill => {
+      const geo = new THREE.SphereGeometry(0.5, 32, 32);
+      const mat = new THREE.MeshStandardMaterial({
+        color: skill.color,
+        metalness: 0.6,
+        roughness: 0.3,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(skill.x, 0, 0);
+      mesh.userData = skill;
+      scene.add(mesh);
+      spheres.push(mesh);
+    });
+
+    // Interaction
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    });
+
+    window.addEventListener('click', (e) => {
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(spheres);
+      if (intersects.length > 0) {
+        const skill = intersects[0].object.userData.name;
+        document.getElementById('infoPanel').innerHTML = `
+          <h2>${skill}</h2>
+          <p>Hands-on experience using ${skill} in internships and real-world projects, focusing on scalable and efficient solutions.</p>`;
+      }
+    });
+
+    // Animation
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // Move particles
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const i3 = i * 3;
+        particlePositions[i3] += particleVelocities[i].x;
+        particlePositions[i3 + 1] += particleVelocities[i].y;
+        particlePositions[i3 + 2] += particleVelocities[i].z;
+
+        if (Math.abs(particlePositions[i3]) > 10) particleVelocities[i].x *= -1;
+        if (Math.abs(particlePositions[i3 + 1]) > 10) particleVelocities[i].y *= -1;
+        if (Math.abs(particlePositions[i3 + 2]) > 10) particleVelocities[i].z *= -1;
+      }
+
+      // Constellation lines
+      const linePositions = [];
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        for (let j = i + 1; j < PARTICLE_COUNT; j++) {
+          const ax = particlePositions[i * 3];
+          const ay = particlePositions[i * 3 + 1];
+          const az = particlePositions[i * 3 + 2];
+          const bx = particlePositions[j * 3];
+          const by = particlePositions[j * 3 + 1];
+          const bz = particlePositions[j * 3 + 2];
+
+          const dist = Math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2);
+          if (dist < MAX_DISTANCE) {
+            linePositions.push(ax, ay, az, bx, by, bz);
+          }
+        }
+      }
+
+      lineGeometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+      particleGeometry.attributes.position.needsUpdate = true;
+
+      spheres.forEach(s => (s.rotation.y += 0.01));
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
